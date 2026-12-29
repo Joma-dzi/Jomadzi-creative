@@ -1,0 +1,116 @@
+<resources>
+    <string name="app_name">Groo</string>
+    <string name="wordmark_groo">Groo</string>
+    <string name="section_notes">Notes</string>
+    <string name="section_tasks">Tasks</string>
+    <string name="cd_settings">Settings</string>
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_create_note">Create note</string>
+    <string name="cd_create_task">Create task</string>
+    <string name="cd_more_options">More options</string>
+    <string name="cd_toggle_completed_section">Toggle completed tasks</string>
+    <string name="cd_complete_task">Mark task as completed</string>
+    <string name="cd_uncomplete_task">Mark task as active</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_close_search">Close search</string>
+    <string name="cd_search">Search</string>
+    <string name="cd_locked_note">Locked note</string>
+    <string name="cd_manage_folders">Manage folders</string>
+    <string name="cd_create_folder">New folder</string>
+
+    <string name="search_notes_hint">Search notes</string>
+    <string name="search_tasks_hint">Search tasks</string>
+    <string name="search_notes_empty_title">No matching notes</string>
+    <string name="search_tasks_empty_title">No matching tasks</string>
+
+    <string name="notes_empty_title">No notes in this folder</string>
+    <string name="note_untitled">Untitled note</string>
+    <string name="note_locked_title">Locked note</string>
+    <string name="note_locked_preview">Fingerprint protected · Tap to unlock</string>
+    <string name="note_title_placeholder">Title</string>
+    <string name="note_content_placeholder">Start writing…</string>
+    <string name="note_action_edit">Edit</string>
+    <string name="note_action_rename">Rename</string>
+    <string name="note_action_share">Share</string>
+    <string name="note_action_lock">Lock note</string>
+    <string name="note_action_unlock">Unlock note</string>
+    <string name="note_action_delete">Delete</string>
+    <string name="note_share_locked_notice">Unlock this note before sharing its content.</string>
+    <string name="note_rename_title">Rename note</string>
+    <string name="note_rename_label">Note title</string>
+    <string name="note_delete_title">Delete note?</string>
+    <string name="note_delete_message">This will permanently delete this note.</string>
+    <string name="note_lock_enabled_notice">Note locked and encrypted.</string>
+    <string name="note_lock_removed_notice">Note unlocked.</string>
+    <string name="note_lock_auth_prompt_title">Protect note</string>
+    <string name="note_lock_auth_prompt_subtitle">Confirm your identity to encrypt and lock this note</string>
+    <string name="note_unlock_auth_prompt_title">Unlock note</string>
+    <string name="note_unlock_auth_prompt_subtitle">Authenticate to view this protected note</string>
+    <string name="note_remove_lock_prompt_title">Remove note lock</string>
+    <string name="note_remove_lock_prompt_subtitle">Authenticate to decrypt and unlock this note</string>
+    <string name="note_auth_cancel">Cancel</string>
+    <string name="note_auth_no_enrolled">No fingerprint or screen lock is set up on this device. Enable a fingerprint or device lock in Android Settings to protect notes.</string>
+    <string name="note_auth_hardware_unavailable">Fingerprint hardware is unavailable right now. Please try again later.</string>
+    <string name="note_auth_cancelled">Authentication cancelled.</string>
+    <string name="note_auth_failed">Authentication failed. Protected content remains locked.</string>
+    <string name="note_auth_key_changed">Device security settings changed, so the encryption key is no longer valid. This locked note cannot be decrypted.</string>
+    <string name="note_auth_error_generic">Unable to authenticate right now. Please try again.</string>
+    <string name="note_locked_gate_title">Protected note</string>
+    <string name="note_locked_gate_subtitle">Authenticate with your fingerprint to read or edit this note.</string>
+    <string name="note_locked_gate_button">Unlock</string>
+    <string name="note_re_lock_button">Lock</string>
+
+    <string name="save_state_saved">Saved</string>
+    <string name="save_state_saved_encrypted">Saved · Encrypted</string>
+    <string name="save_state_saving">Saving…</string>
+    <string name="save_state_unsaved">Unsaved changes</string>
+
+    <string name="tasks_completed_header">Completed</string>
+    <string name="tasks_completed_empty">No completed tasks</string>
+    <string name="task_create_title">New task</string>
+    <string name="task_edit_title">Edit task</string>
+    <string name="task_title_label">Task title</string>
+    <string name="task_action_add">Add task</string>
+    <string name="task_action_edit">Edit</string>
+    <string name="task_action_complete">Mark completed</string>
+    <string name="task_action_revert">Revert to active</string>
+    <string name="task_action_delete">Delete</string>
+    <string name="task_delete_title">Delete task?</string>
+    <string name="task_delete_message">This will permanently delete this task.</string>
+
+    <string name="folders_notes_title">Notes folders</string>
+    <string name="folders_tasks_title">Task folders</string>
+    <string name="folder_create_title">New folder</string>
+    <string name="folder_rename_title">Rename folder</string>
+    <string name="folder_name_label">Folder name</string>
+    <string name="folder_action_new">New folder</string>
+    <string name="folder_action_rename">Rename</string>
+    <string name="folder_action_delete">Delete</string>
+    <string name="folder_delete_notes_title">Delete folder?</string>
+    <string name="folder_delete_notes_message">Deleting \"%1$s\" will permanently delete the folder and all notes inside it. This cannot be undone.</string>
+    <string name="folder_delete_tasks_title">Delete folder?</string>
+    <string name="folder_delete_tasks_message">Deleting \"%1$s\" will permanently delete the folder and all tasks inside it. This cannot be undone.</string>
+    <string name="folder_cannot_delete_last">At least one folder must remain.</string>
+
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_create">Create</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_ok">OK</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_appearance">APPEARANCE</string>
+    <string name="settings_section_about">ABOUT</string>
+
+    <string name="settings_appearance_title">Theme</string>
+    <string name="settings_appearance_auto">Automatic</string>
+    <string name="settings_appearance_light">Light</string>
+    <string name="settings_appearance_dark">Dark</string>
+    <string name="settings_about_title">About Groo</string>
+    <string name="settings_about_subtitle">Version %1$s</string>
+    <string name="settings_developer_attribution">Created by Tadiwanashe Joel Madzivanyika</string>
+    <string name="about_dialog_body">Groo is a minimalist, offline-first notes and tasks application.\n\nVersion %1$s\n\nNotes and tasks are stored locally on your device in independent folders. Individual notes can be protected using Android Keystore AES-256-GCM encryption and fingerprint authentication.</string>
+    <string name="error_save_failed">Could not save changes. Please try again.</string>
+    <string name="error_action_failed">Something went wrong. Please try again.</string>
+    <string name="error_share_unavailable">No app is available to share this note.</string>
+</resources>
