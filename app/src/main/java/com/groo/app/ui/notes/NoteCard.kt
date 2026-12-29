@@ -64,7 +64,7 @@ fun NoteCard(
     }
     val hasDistinctTitle = !note.isLocked && note.title.isNotBlank()
     val preview = remember(note.isLocked, note.content) {
-        if (note.isLocked) "" else note.content.trim()
+        if (note.isLocked) "" else NoteContentCodec.toPreviewText(note.content)
     }
     val formattedDate = remember(note.updatedAt) {
         DateFormatter.formatModifiedDate(note.updatedAt)

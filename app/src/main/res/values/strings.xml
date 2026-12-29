@@ -17,6 +17,9 @@
     <string name="cd_locked_note">Locked note</string>
     <string name="cd_manage_folders">Manage folders</string>
     <string name="cd_create_folder">New folder</string>
+    <string name="cd_insert_checklist">Insert checklist item</string>
+    <string name="cd_check_item">Check checklist item</string>
+    <string name="cd_uncheck_item">Uncheck checklist item</string>
 
     <string name="search_notes_hint">Search notes</string>
     <string name="search_tasks_hint">Search tasks</string>

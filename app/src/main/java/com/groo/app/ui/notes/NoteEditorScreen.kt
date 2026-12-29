@@ -9,9 +9,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -27,11 +30,12 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Delete
@@ -64,16 +68,29 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.groo.app.security.AuthOutcome
@@ -140,6 +157,24 @@ fun NoteEditorScreen(
             if (uiState.isLocked && window != null) {
                 window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
             }
+        }
+    }
+
+    // Flush unsaved edits (and re-lock protected note sessions) whenever the app leaves the foreground.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, viewModel, activity) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                val isConfigChange = activity?.isChangingConfigurations == true
+                viewModel.flushPendingChanges(
+                    reLockIfProtected = !isConfigChange,
+                    updateSessionCache = isConfigChange,
+                )
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
 
@@ -460,73 +495,153 @@ fun NoteEditorScreen(
                         .weight(1f),
                 )
             } else {
-                Column(
+                val lazyListState = rememberLazyListState()
+                val cursorOffsets = remember { mutableMapOf<String, Int>() }
+                val firstParagraphId = remember(uiState.blocks) {
+                    uiState.blocks.firstOrNull { it is NoteContentBlock.Paragraph }?.id
+                }
+                val isSingleEmptyParagraph = uiState.blocks.size == 1 &&
+                    uiState.blocks[0] is NoteContentBlock.Paragraph &&
+                    uiState.blocks[0].text.isEmpty()
+
+                LaunchedEffect(uiState.pendingFocusRequest?.token) {
+                    val req = uiState.pendingFocusRequest ?: return@LaunchedEffect
+                    val blockIndex = uiState.blocks.indexOfFirst { it.id == req.blockId }
+                    if (blockIndex >= 0) {
+                        val lazyIndex = blockIndex + 1 // Offset by title item at index 0
+                        val visible = lazyListState.layoutInfo.visibleItemsInfo.any { it.index == lazyIndex }
+                        if (!visible) {
+                            lazyListState.scrollToItem(lazyIndex)
+                        }
+                    }
+                }
+
+                LazyColumn(
+                    state = lazyListState,
                     modifier = Modifier
                         .widthIn(max = 760.dp)
                         .fillMaxWidth()
                         .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 24.dp, vertical = 20.dp),
+                        .testTag("editor_blocks_list"),
+                    contentPadding = PaddingValues(top = 20.dp, bottom = 32.dp),
                 ) {
-                    BasicTextField(
-                        value = uiState.title,
-                        onValueChange = viewModel::onTitleChanged,
-                        textStyle = MaterialTheme.typography.headlineSmall.copy(
-                            color = MaterialTheme.colorScheme.onSurface,
-                        ),
-                        cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.Sentences,
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("note_title_input"),
-                        decorationBox = { innerTextField ->
-                            Box {
-                                if (uiState.title.isEmpty()) {
-                                    Text(
-                                        text = stringResource(R.string.note_title_placeholder),
-                                        style = MaterialTheme.typography.headlineSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                    )
-                                }
-                                innerTextField()
+                    item(key = "editor_title_item", contentType = "title") {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 24.dp),
+                        ) {
+                            BasicTextField(
+                                value = uiState.title,
+                                onValueChange = viewModel::onTitleChanged,
+                                textStyle = MaterialTheme.typography.headlineSmall.copy(
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                ),
+                                cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
+                                keyboardOptions = KeyboardOptions(
+                                    capitalization = KeyboardCapitalization.Sentences,
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .onFocusChanged { state ->
+                                        if (state.isFocused) {
+                                            viewModel.onFocusedBlockChanged(null)
+                                        }
+                                    }
+                                    .testTag("note_title_input"),
+                                decorationBox = { innerTextField ->
+                                    Box {
+                                        if (uiState.title.isEmpty()) {
+                                            Text(
+                                                text = stringResource(R.string.note_title_placeholder),
+                                                style = MaterialTheme.typography.headlineSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                            )
+                                        }
+                                        innerTextField()
+                                    }
+                                },
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                        }
+                    }
+
+                    itemsIndexed(
+                        items = uiState.blocks,
+                        key = { _, block -> block.id },
+                        contentType = { _, block ->
+                            when (block) {
+                                is NoteContentBlock.Paragraph -> "paragraph"
+                                is NoteContentBlock.Checklist -> "checklist"
                             }
                         },
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    BasicTextField(
-                        value = uiState.content,
-                        onValueChange = viewModel::onContentChanged,
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(
-                            color = MaterialTheme.colorScheme.onSurface,
-                        ),
-                        cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.Sentences,
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .defaultMinSize(minHeight = 360.dp)
-                            .testTag("note_content_input"),
-                        decorationBox = { innerTextField ->
-                            Box {
-                                if (uiState.content.isEmpty()) {
-                                    Text(
-                                        text = stringResource(R.string.note_content_placeholder),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                    )
-                                }
-                                innerTextField()
+                    ) { _, block ->
+                        when (block) {
+                            is NoteContentBlock.Paragraph -> {
+                                val isPrimaryParagraph = block.id == firstParagraphId
+                                ParagraphBlockField(
+                                    block = block,
+                                    showPlaceholder = isSingleEmptyParagraph,
+                                    pendingFocusRequest = uiState.pendingFocusRequest,
+                                    onFocusRequestConsumed = viewModel::consumeFocusRequest,
+                                    onFocused = { viewModel.onFocusedBlockChanged(block.id) },
+                                    onCursorPositionChanged = { cursorOffsets[block.id] = it },
+                                    onTextChanged = { viewModel.onParagraphChanged(block.id, it) },
+                                    onBackspaceAtStart = { viewModel.onParagraphBackspaceAtStart(block.id) },
+                                    testTag = if (isPrimaryParagraph) {
+                                        "note_content_input"
+                                    } else {
+                                        "paragraph_input_${block.id}"
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 24.dp, vertical = 2.dp),
+                                )
                             }
-                        },
-                    )
 
-                    Spacer(modifier = Modifier.height(48.dp))
+                            is NoteContentBlock.Checklist -> {
+                                ChecklistItemRow(
+                                    block = block,
+                                    pendingFocusRequest = uiState.pendingFocusRequest,
+                                    onFocusRequestConsumed = viewModel::consumeFocusRequest,
+                                    onFocused = { viewModel.onFocusedBlockChanged(block.id) },
+                                    onCursorPositionChanged = { cursorOffsets[block.id] = it },
+                                    onToggleChecked = { viewModel.onToggleChecklistItem(block.id) },
+                                    onTextChanged = { viewModel.onChecklistTextChanged(block.id, it) },
+                                    onSplitOrEnter = { before, afterLines ->
+                                        viewModel.onChecklistSplitOrEnter(block.id, before, afterLines)
+                                    },
+                                    onEnterOnEmpty = { viewModel.onChecklistEnterOnEmpty(block.id) },
+                                    onBackspaceOnEmpty = { viewModel.onChecklistBackspaceOnEmpty(block.id) },
+                                    onBackspaceAtStart = { currentText ->
+                                        viewModel.onChecklistBackspaceAtStart(block.id, currentText)
+                                    },
+                                )
+                            }
+                        }
+                    }
+
+                    item(key = "editor_tail_tap_area", contentType = "spacer") {
+                        Spacer(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 280.dp)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    onClick = { viewModel.focusEndOfLastBlock() },
+                                ),
+                        )
+                    }
                 }
+
+                NoteEditorFormattingToolbar(
+                    isChecklistActive = uiState.isChecklistFocused,
+                    onInsertChecklistClick = {
+                        val cursor = uiState.focusedBlockId?.let { cursorOffsets[it] }
+                        viewModel.onInsertChecklistAtCursor(cursor)
+                    },
+                )
             }
         }
     }
@@ -648,4 +763,104 @@ private fun SaveStateIndicator(
             )
         }
     }
+}
+
+@Composable
+private fun ParagraphBlockField(
+    block: NoteContentBlock.Paragraph,
+    showPlaceholder: Boolean,
+    pendingFocusRequest: EditorFocusRequest?,
+    onFocusRequestConsumed: (Long) -> Unit,
+    onFocused: () -> Unit,
+    onCursorPositionChanged: (Int) -> Unit,
+    onTextChanged: (String) -> Unit,
+    onBackspaceAtStart: () -> Unit,
+    testTag: String,
+    modifier: Modifier = Modifier,
+) {
+    val focusRequester = remember(block.id) { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+
+    var textFieldValue by remember(block.id) {
+        mutableStateOf(
+            TextFieldValue(
+                text = block.text,
+                selection = TextRange(block.text.length),
+            ),
+        )
+    }
+
+    if (textFieldValue.text != block.text) {
+        val clampedStart = textFieldValue.selection.start.coerceIn(0, block.text.length)
+        val clampedEnd = textFieldValue.selection.end.coerceIn(0, block.text.length)
+        textFieldValue = textFieldValue.copy(
+            text = block.text,
+            selection = TextRange(clampedStart, clampedEnd),
+        )
+    }
+
+    LaunchedEffect(pendingFocusRequest?.token) {
+        val req = pendingFocusRequest ?: return@LaunchedEffect
+        if (req.blockId != block.id) return@LaunchedEffect
+        val targetOffset = req.cursorPosition.coerceIn(0, block.text.length)
+        textFieldValue = textFieldValue.copy(
+            text = block.text,
+            selection = TextRange(targetOffset),
+        )
+        onCursorPositionChanged(targetOffset)
+        runCatching { focusRequester.requestFocus() }
+        keyboardController?.show()
+        onFocusRequestConsumed(req.token)
+    }
+
+    BasicTextField(
+        value = textFieldValue,
+        onValueChange = { incoming ->
+            textFieldValue = incoming
+            onCursorPositionChanged(incoming.selection.start.coerceIn(0, incoming.text.length))
+            if (incoming.text != block.text) {
+                onTextChanged(incoming.text)
+            }
+        },
+        textStyle = MaterialTheme.typography.bodyLarge.copy(
+            color = MaterialTheme.colorScheme.onSurface,
+        ),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.Sentences,
+        ),
+        modifier = modifier
+            .focusRequester(focusRequester)
+            .onFocusChanged { state ->
+                if (state.isFocused) {
+                    onFocused()
+                    onCursorPositionChanged(textFieldValue.selection.start.coerceIn(0, block.text.length))
+                }
+            }
+            .onPreviewKeyEvent { keyEvent ->
+                if (keyEvent.type == KeyEventType.KeyDown &&
+                    keyEvent.key == Key.Backspace &&
+                    textFieldValue.selection.collapsed &&
+                    textFieldValue.selection.start == 0
+                ) {
+                    onBackspaceAtStart()
+                    true
+                } else {
+                    false
+                }
+            }
+            .testTag(testTag),
+        decorationBox = { innerTextField ->
+            Box {
+                if (showPlaceholder && block.text.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.note_content_placeholder),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    )
+                }
+                innerTextField()
+            }
+        },
+    )
 }

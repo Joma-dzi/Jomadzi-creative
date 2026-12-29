@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -26,14 +27,18 @@ fun RenameNoteDialog(
     onDismiss: () -> Unit,
 ) {
     var title by rememberSaveable(currentTitle) { mutableStateOf(currentTitle) }
+    var submitted by remember { mutableStateOf(false) }
     val parentFocusManager = LocalFocusManager.current
     val parentKeyboardController = LocalSoftwareKeyboardController.current
 
     AlertDialog(
         onDismissRequest = {
-            parentFocusManager.clearFocus(force = true)
-            parentKeyboardController?.hide()
-            onDismiss()
+            if (!submitted) {
+                submitted = true
+                parentFocusManager.clearFocus(force = true)
+                parentKeyboardController?.hide()
+                onDismiss()
+            }
         },
         containerColor = MaterialTheme.colorScheme.surface,
         title = {
@@ -68,9 +73,12 @@ fun RenameNoteDialog(
             val dialogKeyboardController = LocalSoftwareKeyboardController.current
             TextButton(
                 onClick = {
-                    dialogFocusManager.clearFocus(force = true)
-                    dialogKeyboardController?.hide()
-                    onConfirm(title)
+                    if (!submitted) {
+                        submitted = true
+                        dialogFocusManager.clearFocus(force = true)
+                        dialogKeyboardController?.hide()
+                        onConfirm(title)
+                    }
                 },
                 modifier = Modifier.testTag("confirm_rename_button"),
             ) {
@@ -82,9 +90,12 @@ fun RenameNoteDialog(
             val dialogKeyboardController = LocalSoftwareKeyboardController.current
             TextButton(
                 onClick = {
-                    dialogFocusManager.clearFocus(force = true)
-                    dialogKeyboardController?.hide()
-                    onDismiss()
+                    if (!submitted) {
+                        submitted = true
+                        dialogFocusManager.clearFocus(force = true)
+                        dialogKeyboardController?.hide()
+                        onDismiss()
+                    }
                 },
             ) {
                 Text(

@@ -1,11 +1,13 @@
 package com.groo.app.ui.settings
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.groo.app.data.settings.AppSettings
 import com.groo.app.data.settings.AppearanceMode
 import com.groo.app.data.settings.SettingsRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -23,11 +25,18 @@ class SettingsViewModel(
 
     fun setAppearanceMode(mode: AppearanceMode) {
         viewModelScope.launch {
-            settingsRepository.setAppearanceMode(mode)
+            try {
+                settingsRepository.setAppearanceMode(mode)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to save appearance mode", e)
+            }
         }
     }
 
     companion object {
+        private const val TAG = "SettingsViewModel"
         fun provideFactory(
             settingsRepository: SettingsRepository,
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {

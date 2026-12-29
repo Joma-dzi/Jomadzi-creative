@@ -403,6 +403,53 @@ object GrooIcons {
         }
     }
 
+    /**
+     * Minimalist circular checkbox with tick and horizontal checklist lines.
+     */
+    val ChecklistCircleOutlined: ImageVector by lazy {
+        materialIcon("ChecklistCircleOutlined") {
+            val stroke = SolidColor(Color.Black)
+            // Top-left circular checkbox
+            path(
+                stroke = stroke,
+                strokeLineWidth = 1.75f,
+                strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round,
+                strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round,
+            ) {
+                moveTo(10.2f, 7.5f)
+                arcToRelative(3.7f, 3.7f, 0f, true, false, -7.4f, 0f)
+                arcToRelative(3.7f, 3.7f, 0f, true, false, 7.4f, 0f)
+                close()
+                // Tick inside top-left circle
+                moveTo(4.95f, 7.55f)
+                lineTo(6.05f, 8.65f)
+                lineTo(8.15f, 6.4f)
+            }
+            // Bottom-left empty circular checkbox
+            path(
+                stroke = stroke,
+                strokeLineWidth = 1.75f,
+                strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round,
+            ) {
+                moveTo(10.2f, 16.5f)
+                arcToRelative(3.7f, 3.7f, 0f, true, false, -7.4f, 0f)
+                arcToRelative(3.7f, 3.7f, 0f, true, false, 7.4f, 0f)
+                close()
+            }
+            // Horizontal checklist lines
+            path(
+                stroke = stroke,
+                strokeLineWidth = 1.75f,
+                strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round,
+            ) {
+                moveTo(13.5f, 7.5f)
+                lineTo(20.8f, 7.5f)
+                moveTo(13.5f, 16.5f)
+                lineTo(20.8f, 16.5f)
+            }
+        }
+    }
+
     private fun ImageVector.Builder.circleDot(cx: Float, cy: Float, r: Float = 1.5f) {
         path(fill = SolidColor(Color.Black)) {
             moveTo(cx - r, cy)

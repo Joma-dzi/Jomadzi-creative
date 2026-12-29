@@ -4,9 +4,12 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import java.io.IOException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 
 private val Context.grooSettingsDataStore: DataStore<Preferences> by preferencesDataStore(
@@ -24,13 +27,21 @@ class DataStoreSettingsRepository(
 ) : SettingsRepository {
     private val dataStore = context.applicationContext.grooSettingsDataStore
 
-    override val settings: Flow<AppSettings> = dataStore.data.map { prefs ->
-        val appearanceName = prefs[KEY_APPEARANCE_MODE]
-        AppSettings(
-            appearanceMode = AppearanceMode.entries.firstOrNull { it.name == appearanceName }
-                ?: AppearanceMode.AUTOMATIC,
-        )
-    }
+    override val settings: Flow<AppSettings> = dataStore.data
+        .catch { exception ->
+            if (exception is IOException) {
+                emit(emptyPreferences())
+            } else {
+                throw exception
+            }
+        }
+        .map { prefs ->
+            val appearanceName = prefs[KEY_APPEARANCE_MODE]
+            AppSettings(
+                appearanceMode = AppearanceMode.entries.firstOrNull { it.name == appearanceName }
+                    ?: AppearanceMode.AUTOMATIC,
+            )
+        }
 
     override suspend fun setAppearanceMode(mode: AppearanceMode) {
         dataStore.edit { prefs -> prefs[KEY_APPEARANCE_MODE] = mode.name }

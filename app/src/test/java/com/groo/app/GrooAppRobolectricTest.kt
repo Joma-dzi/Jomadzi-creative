@@ -158,7 +158,8 @@ class GrooAppRobolectricTest {
         // Navigate back (flushes pending autosave immediately)
         composeRule.onNodeWithTag("editor_back_button").performClick()
         composeRule.waitUntil(timeoutMillis = 3_000) {
-            composeRule.onAllNodesWithText("Meeting thoughts").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText("Meeting thoughts").fetchSemanticsNodes().isNotEmpty() &&
+                composeRule.onAllNodesWithTag("editor_back_button").fetchSemanticsNodes().isEmpty()
         }
 
         composeRule.onNodeWithText("Meeting thoughts").assertIsDisplayed()

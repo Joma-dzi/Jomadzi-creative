@@ -101,8 +101,8 @@ class AndroidKeystoreNoteCryptoManager(
             CryptoResult.AuthenticationRequired
         } catch (_: KeyPermanentlyInvalidatedException) {
             CryptoResult.KeyInvalidated
-        } catch (t: Throwable) {
-            CryptoResult.Error(t)
+        } catch (e: Exception) {
+            CryptoResult.Error(e)
         }
     }
 
@@ -132,8 +132,8 @@ class AndroidKeystoreNoteCryptoManager(
             CryptoResult.AuthenticationRequired
         } catch (_: KeyPermanentlyInvalidatedException) {
             CryptoResult.KeyInvalidated
-        } catch (t: Throwable) {
-            CryptoResult.Error(t)
+        } catch (e: Exception) {
+            CryptoResult.Error(e)
         }
     }
 

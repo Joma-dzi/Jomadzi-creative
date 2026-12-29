@@ -63,7 +63,12 @@ fun ConfirmDeleteDialog(
         },
         dismissButton = {
             TextButton(
-                onClick = onDismiss,
+                onClick = {
+                    if (!submitted) {
+                        submitted = true
+                        onDismiss()
+                    }
+                },
                 modifier = Modifier.testTag("cancel_delete_button"),
             ) {
                 Text(
